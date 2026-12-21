@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dijital Kanıt Zinciri ve Adli İnceleme Yönetim Sistemi</title>
+  <style>
+    :root {
+      --navy: #14284b;
+      --blue: #1e4e79;
+      --teal: #0f6b6e;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #dbe3ec;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--blue));
+      color: #fff; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+    header span { font-size: 12.5px; opacity: 0.85; }
+    nav {
+      background: #fff; border-bottom: 1px solid var(--border);
+      display: flex; gap: 6px; padding: 10px 24px; flex-wrap: wrap;
+    }
+    nav button {
+      border: 1px solid var(--border); background: #f8fafc; color: var(--text);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px;
+      transition: all .15s;
+    }
+    nav button.active, nav button:hover {
+      background: var(--blue); color: #fff; border-color: var(--blue);
+    }
+    main { max-width: 1240px; margin: 22px auto; padding: 0 20px 40px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .kpi .lbl { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi .val { font-size: 28px; font-weight: 700; color: var(--navy); margin-top: 6px; }
+    .kpi.warn .val { color: #b91c1c; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+      margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin: 0 0 14px; font-size: 16px; color: var(--navy); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px;
+      background: #fff;
+    }
+    .btn {
+      background: var(--blue); color: #fff; border: none; padding: 9px 16px; border-radius: 7px;
+      cursor: pointer; font-weight: 600; font-size: 13.5px; margin-top: 10px;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-teal { background: var(--teal); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; margin-top: 0; }
+    .btn-danger { background: #dc2626; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--navy); font-weight: 700; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+    .b-ok { background: #dcfce7; color: #166534; }
+    .b-err { background: #fee2e2; color: #991b1b; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+    .b-info { background: #e0f2fe; color: #075985; }
+    .mono { font-family: Consolas, monospace; font-size: 11.5px; word-break: break-all; }
+    #bildirim {
+      position: fixed; bottom: 20px; right: 20px; padding: 12px 18px; border-radius: 9px;
+      color: #fff; font-weight: 600; font-size: 13.5px; display: none; z-index: 999;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2); max-width: 420px;
+    }
+    .search-bar { display: flex; gap: 8px; margin-bottom: 12px; max-width: 420px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Dijital Kanıt Zinciri ve Adli İnceleme Yönetim Sistemi</h1>
+      <span>BMÜ329 Veri Tabanı Sistemleri • SQL Server + ASP.NET Core Web API</span>
+    </div>
+    <span id="apiDurum">Bağlantı kontrol ediliyor...</span>
+  </header>
+
+  <nav>
+    <button class="active" onclick="sekmeAc('ozet', this)">Genel Durum & Rapor</button>
+    <button onclick="sekmeAc('olaylar', this)">Olaylar</button>
+    <button onclick="sekmeAc('kanitlar', this)">Dijital Kanıtlar</button>
+    <button onclick="sekmeAc('personel', this)">Personel</button>
+    <button onclick="sekmeAc('teslim', this)">Kanıt Teslim Zinciri</button>
+    <button onclick="sekmeAc('inceleme', this)">İncelemeler</button>
+    <button onclick="sekmeAc('butunluk', this)">SHA-256 Bütünlük Kontrolü</button>
+  </nav>
+
+  <main>
+    <!-- 1. ÖZET -->
+    <section id="tab-ozet" class="tab active">
+      <div class="grid-kpi" id="kpiAlani"></div>
+      <div class="card">
+        <h2>Olay Bazlı Kanıt ve Boyut Raporu</h2>
+        <table>
+          <thead><tr><th>Olay ID</th><th>Olay Adı</th><th>Durum</th><th>Kanıt Sayısı</th><th>Toplam Boyut</th></tr></thead>
+          <tbody id="raporTablo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. OLAYLAR -->
+    <section id="tab-olaylar" class="tab">
+      <div class="card">
+        <h2>Yeni Siber Olay Ekle</h2>
+        <div class="form-grid">
+          <div><label>Olay Adı</label><input id="oAdi" placeholder="Örn: Şüpheli Ağ Erişimi" /></div>
+          <div><label>Olay Tarihi</label><input id="oTarih" type="datetime-local" /></div>
+          <div><label>Durum</label>
+            <select id="oDurum"><option>Açık</option><option>İnceleniyor</option><option>Kapalı</option></select>
+          </div>
+          <div><label>Açıklama</label><input id="oAciklama" placeholder="Kısa olay özeti" /></div>
+        </div>
+        <button class="btn" onclick="olayEkle()">Olay Kaydet</button>
+      </div>
+      <div class="card">
+        <h2>Kayıtlı Olaylar</h2>
+        <div class="search-bar">
+          <input id="oAra" placeholder="Olay adı veya durum ara..." oninput="olaylariYukle()" />
+        </div>
+        <table>
+          <thead><tr><th>ID</th><th>Olay Adı</th><th>Açıklama</th><th>Olay Tarihi</th><th>Durum</th><th>İşlem</th></tr></thead>
+          <tbody id="olayTablo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. KANITLAR -->
+    <section id="tab-kanitlar" class="tab">
+      <div class="card">
+        <h2>Yeni Dijital Kanıt Ekle</h2>
+        <div class="form-grid">
+          <div><label>Bağlı Olay</label><select id="kOlay"></select></div>
+          <div><label>Kanıt Türü</label><select id="kTur"></select></div>
+          <div><label>Kanıt Adı</label><input id="kAdi" placeholder="Örn: Laptop Disk İmajı" /></div>
+          <div><label>Dosya Adı</label><input id="kDosyaAdi" placeholder="disk.E01" /></div>
+          <div><label>Dosya Yolu</label><input id="kYol" placeholder="C:\Kanitlar\disk.E01" /></div>
+          <div><label>Dosya Boyutu (Byte)</label><input id="kBoyut" type="number" value="1048576" /></div>
+          <div><label>SHA-256 (64 karakter — diskte varsa boş bırakılabilir)</label><input id="kSha" placeholder="64 karakterlik hash" /></div>
+          <div><label>Kanıt Durumu</label>
+            <select id="kDurum"><option>Kayıtlı</option><option>Teslim Edildi</option><option>İncelemede</option><option>Arşivlendi</option></select>
+          </div>
+        </div>
+        <button class="btn" onclick="kanitEkle()">Kanıt Kaydet</button>
+      </div>
+      <div class="card">
+        <h2>Kayıtlı Dijital Kanıtlar (View + Function)</h2>
+        <div class="search-bar">
+          <input id="kAra" placeholder="Kanıt, olay veya dosya adı ara..." oninput="kanitlariYukle()" />
+        </div>
+        <table>
+          <thead><tr><th>ID</th><th>Olay</th><th>Kanıt Adı</th><th>Tür</th><th>Dosya</th><th>Durum</th><th>Son SHA-256 Kontrolü</th><th>Güncelle</th></tr></thead>
+          <tbody id="kanitTablo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. PERSONEL -->
+    <section id="tab-personel" class="tab">
+      <div class="card">
+        <h2>Yeni Personel Ekle</h2>
+        <div class="form-grid">
+          <div><label>Görev</label><select id="pGorev"></select></div>
+          <div><label>Ad</label><input id="pAd" /></div>
+          <div><label>Soyad</label><input id="pSoyad" /></div>
+          <div><label>E-posta</label><input id="pEposta" type="email" /></div>
+          <div><label>Telefon</label><input id="pTel" /></div>
+        </div>
+        <button class="btn" onclick="personelEkle()">Personel Kaydet</button>
+      </div>
+      <div class="card">
+        <h2>Personel Listesi</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Ad Soyad</th><th>Görev</th><th>E-posta</th><th>Telefon</th></tr></thead>
+          <tbody id="personelTablo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. TESLİM ZİNCİRİ -->
+    <section id="tab-teslim" class="tab">
+      <div class="card">
+        <h2>Kanıt Teslim İşlemi (Stored Procedure: sp_KanitTeslimEt + Trigger)</h2>
+        <div class="form-grid">
+          <div><label>Kanıt</label><select id="tKanit"></select></div>
+          <div><label>Teslim Eden Personel</label><select id="tEden"></select></div>
+          <div><label>Teslim Alan Personel</label><select id="tAlan"></select></div>
+          <div><label>Açıklama</label><input id="tAciklama" placeholder="Teslim notu..." /></div>
+        </div>
+        <button class="btn btn-teal" onclick="teslimEkle()">Teslim İşlemini Kaydet</button>
+      </div>
+      <div class="card">
+        <h2>Kanıt Teslim Geçmişi</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Kanıt</th><th>Teslim Eden</th><th>Teslim Alan</th><th>Tarih</th><th>Açıklama</th></tr></thead>
+          <tbody id="teslimTablo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. İNCELEMELER -->
+    <section id="tab-inceleme" class="tab">
+      <div class="card">
+        <h2>Yeni Adli İnceleme Kaydı</h2>
+        <div class="form-grid">
+          <div><label>İncelenen Kanıt</label><select id="iKanit"></select></div>
+          <div><label>İnceleyen Personel</label><select id="iPersonel"></select></div>
+          <div><label>İnceleme Yöntemi</label><input id="iYontem" placeholder="Örn: Zaman Çizelgesi Analizi" /></div>
+          <div><label>İnceleme Sonucu</label><input id="iSonuc" placeholder="Kısa bulgu özeti" /></div>
+          <div><label>Ek Açıklama</label><input id="iAciklama" /></div>
+        </div>
+        <button class="btn" onclick="incelemeEkle()">İnceleme Kaydet</button>
+      </div>
+      <div class="card">
+        <h2>İnceleme Geçmişi</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Kanıt</th><th>Personel</th><th>Tarih</th><th>Yöntem</th><th>Sonuç</th></tr></thead>
+          <tbody id="incelemeTablo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. SHA-256 BÜTÜNLÜK KONTROLÜ -->
+    <section id="tab-butunluk" class="tab">
+      <div class="form-grid">
+        <div class="card">
+          <h2>Manuel SHA-256 Kontrolü</h2>
+          <label>Kanıt</label><select id="bmKanit"></select>
+          <label style="margin-top:8px;">Kontrolü Yapan Personel</label><select id="bmPersonel"></select>
+          <label style="margin-top:8px;">Karşılaştırılacak SHA-256 (64 karakter)</label>
+          <input id="bmHash" placeholder="64 karakterlik hash değerini yapıştırın" />
+          <button class="btn" onclick="manuelKontrol()">Manuel Karşılaştır ve Kaydet</button>
+        </div>
+        <div class="card">
+          <h2>Otomatik Dosya SHA-256 Kontrolü</h2>
+          <label>Kanıt</label><select id="boKanit"></select>
+          <label style="margin-top:8px;">Kontrolü Yapan Personel</label><select id="boPersonel"></select>
+          <label style="margin-top:8px;">Dosya Yolu (Boş bırakılırsa kanıtın kayıtlı yolu okunur)</label>
+          <input id="boYol" placeholder="Örn: C:\Kanitlar\test.txt" />
+          <button class="btn btn-teal" onclick="otomatikKontrol()">Dosyayı Oku ve Otomatik Kontrol Et</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Bütünlük Kontrol Geçmişi</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Kanıt</th><th>Personel</th><th>Tarih</th><th>Yöntem</th><th>Sonuç</th><th>Hesaplanan SHA-256</th></tr></thead>
+          <tbody id="butunlukTablo"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="bildirim"></div>
+
+  <script>
+    const fmtTarih = v => v ? new Date(v).toLocaleString("tr-TR") : "-";
+    const fmtBoyut = b => {
+      if (!b) return "0 B";
+      const u = ["B", "KB", "MB", "GB", "TB"];
+      let i = 0, n = Number(b);
+      while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+      return n.toFixed(1) + " " + u[i];
+    };
+    const badge = txt => {
+      if (!txt) return "-";
+      if (["Eşleşti", "Kapalı", "Arşivlendi"].includes(txt)) return `<span class="badge b-ok">${txt}</span>`;
+      if (["Eşleşmedi"].includes(txt)) return `<span class="badge b-err">${txt}</span>`;
+      if (["Dosya Bulunamadı", "İnceleniyor", "İncelemede"].includes(txt)) return `<span class="badge b-warn">${txt}</span>`;
+      return `<span class="badge b-info">${txt}</span>`;
+    };
+
+    function bildir(mesaj, hata = false) {
+      const el = document.getElementById("bildirim");
+      el.textContent = mesaj;
+      el.style.background = hata ? "#b91c1c" : "#0f766e";
+      el.style.display = "block";
+      setTimeout(() => el.style.display = "none", 4000);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...opts });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.hata || "İşlem başarısız.");
+      return data;
+    }
+
+    function sekmeAc(ad, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + ad).classList.add("active");
+      btn.classList.add("active");
+      hepsiniYukle();
+    }
+
+    async function hepsiniYukle() {
+      try {
+        await Promise.all([ozetYukle(), olaylariYukle(), kanitlariYukle(), personelleriYukle(), teslimleriYukle(), incelemeleriYukle(), butunlukYukle(), secenekleriYukle()]);
+        document.getElementById("apiDurum").textContent = "SQL Server Bağlı ✓";
+      } catch (e) {
+        document.getElementById("apiDurum").textContent = "Bağlantı Hatası";
+        bildir(e.message, true);
+      }
+    }
+
+    async function ozetYukle() {
+      const d = await api("/api/ozet");
+      const s = d.sayilar || {};
+      document.getElementById("kpiAlani").innerHTML = `
+        <div class="kpi"><div class="lbl">Siber Olay</div><div class="val">${s.OlaySayisi ?? 0}</div></div>
+        <div class="kpi"><div class="lbl">Dijital Kanıt</div><div class="val">${s.KanitSayisi ?? 0}</div></div>
+        <div class="kpi"><div class="lbl">Personel</div><div class="val">${s.PersonelSayisi ?? 0}</div></div>
+        <div class="kpi"><div class="lbl">Teslim İşlemi</div><div class="val">${s.TeslimSayisi ?? 0}</div></div>
+        <div class="kpi"><div class="lbl">İnceleme</div><div class="val">${s.IncelemeSayisi ?? 0}</div></div>
+        <div class="kpi warn"><div class="lbl">Hash Uyuşmazlığı</div><div class="val">${s.EslesmeyenSayisi ?? 0}</div></div>
+      `;
+      document.getElementById("raporTablo").innerHTML = d.olayRaporu.map(r => `
+        <tr><td>${r.OlayID}</td><td><b>${r.OlayAdi}</b></td><td>${badge(r.OlayDurumu)}</td><td>${r.KanitSayisi}</td><td>${fmtBoyut(r.ToplamBoyut)}</td></tr>
+      `).join("");
+    }
+
+    async function secenekleriYukle() {
+      const [olaylar, turler, gorevler, personeller, kanitlar] = await Promise.all([
+        api("/api/olaylar"), api("/api/kanit-turleri"), api("/api/gorevler"), api("/api/personeller"), api("/api/kanitlar")
+      ]);
+      const fill = (id, arr, fn) => { const el = document.getElementById(id); const cur = el.value; el.innerHTML = arr.map(fn).join(""); if (cur) el.value = cur; };
+      fill("kOlay", olaylar, o => `<option value="${o.OlayID}">${o.OlayID} - ${o.OlayAdi}</option>`);
+      fill("kTur", turler, t => `<option value="${t.KanitTuruID}">${t.TurAdi}</option>`);
+      fill("pGorev", gorevler, g => `<option value="${g.GorevID}">${g.GorevAdi}</option>`);
+      const pOpt = p => `<option value="${p.PersonelID}">${p.Ad} ${p.Soyad} (${p.GorevAdi})</option>`;
+      ["tEden", "tAlan", "iPersonel", "bmPersonel", "boPersonel"].forEach(id => fill(id, personeller, pOpt));
+      const kOpt = k => `<option value="${k.KanitID}">${k.KanitID} - ${k.KanitAdi}</option>`;
+      ["tKanit", "iKanit", "bmKanit", "boKanit"].forEach(id => fill(id, kanitlar, kOpt));
+    }
+
+    async function olaylariYukle() {
+      const ara = document.getElementById("oAra").value;
+      const list = await api("/api/olaylar" + (ara ? "?ara=" + encodeURIComponent(ara) : ""));
+      document.getElementById("olayTablo").innerHTML = list.map(o => `
+        <tr>
+          <td>${o.OlayID}</td><td><b>${o.OlayAdi}</b></td><td>${o.OlayAciklamasi || "-"}</td>
+          <td>${fmtTarih(o.OlayTarihi)}</td><td>${badge(o.OlayDurumu)}</td>
+          <td>
+            <select style="width:auto;padding:4px" onchange="olayDurumGuncelle(${o.OlayID}, this.value)">
+              <option ${o.OlayDurumu==='Açık'?'selected':''}>Açık</option>
+              <option ${o.OlayDurumu==='İnceleniyor'?'selected':''}>İnceleniyor</option>
+              <option ${o.OlayDurumu==='Kapalı'?'selected':''}>Kapalı</option>
+            </select>
+            <button class="btn btn-sm btn-danger" onclick="olaySil(${o.OlayID})">Sil</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function olayEkle() {
+      try {
+        const r = await api("/api/olaylar", { method: "POST", body: JSON.stringify({
+          olayAdi: document.getElementById("oAdi").value,
+          olayAciklamasi: document.getElementById("oAciklama").value,
+          olayTarihi: document.getElementById("oTarih").value || new Date().toISOString(),
+          olayDurumu: document.getElementById("oDurum").value
+        })});
+        bildir(r.mesaj); document.getElementById("oAdi").value = ""; hepsiniYukle();
+      } catch (e) { bildir(e.message, true); }
+    }
+
+    async function olayDurumGuncelle(id, durum) {
+      try { const r = await api(`/api/olaylar/${id}/durum`, { method: "PUT", body: JSON.stringify({ durum }) }); bildir(r.mesaj); hepsiniYukle(); }
+      catch (e) { bildir(e.message, true); }
+    }
+
+    async function olaySil(id) {
+      if (!confirm("Bu olayı silmek istediğinize emin misiniz?")) return;
+      try { const r = await api(`/api/olaylar/${id}`, { method: "DELETE" }); bildir(r.mesaj); hepsiniYukle(); }
+      catch (e) { bildir(e.message, true); }
+    }
+
+    async function kanitlariYukle() {
+      const ara = document.getElementById("kAra").value;
+      const list = await api("/api/kanitlar" + (ara ? "?ara=" + encodeURIComponent(ara) : ""));
+      document.getElementById("kanitTablo").innerHTML = list.map(k => `
+        <tr>
+          <td>${k.KanitID}</td><td>${k.OlayAdi}</td><td><b>${k.KanitAdi}</b></td><td>${k.KanitTuru}</td>
+          <td>${k.DosyaAdi}<br><span class="mono">${fmtBoyut(k.DosyaBoyutu)}</span></td>
+          <td>${badge(k.KanitDurumu)}</td><td>${badge(k.SonButunlukDurumu)}</td>
+          <td>
+            <select style="width:auto;padding:4px" onchange="kanitDurumGuncelle(${k.KanitID}, this.value)">
+              <option ${k.KanitDurumu==='Kayıtlı'?'selected':''}>Kayıtlı</option>
+              <option ${k.KanitDurumu==='Teslim Edildi'?'selected':''}>Teslim Edildi</option>
+              <option ${k.KanitDurumu==='İncelemede'?'selected':''}>İncelemede</option>
+              <option ${k.KanitDurumu==='Arşivlendi'?'selected':''}>Arşivlendi</option>
+            </select>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function kanitEkle() {
+      try {
+        const r = await api("/api/kanitlar", { method: "POST", body: JSON.stringify({
+          olayID: Number(document.getElementById("kOlay").value),
+          kanitTuruID: Number(document.getElementById("kTur").value),
+          kanitAdi: document.getElementById("kAdi").value,
+          dosyaAdi: document.getElementById("kDosyaAdi").value,
+          dosyaYolu: document.getElementById("kYol").value,
+          dosyaBoyutu: Number(document.getElementById("kBoyut").value),
+          sha256: document.getElementById("kSha").value,
+          kanitDurumu: document.getElementById("kDurum").value
+        })});
+        bildir(r.mesaj); hepsiniYukle();
+      } catch (e) { bildir(e.message, true); }
+    }
+
+    async function kanitDurumGuncelle(id, durum) {
+      try { const r = await api(`/api/kanitlar/${id}/durum`, { method: "PUT", body: JSON.stringify({ durum }) }); bildir(r.mesaj); hepsiniYukle(); }
+      catch (e) { bildir(e.message, true); }
+    }
+
+    async function personelleriYukle() {
+      const list = await api("/api/personeller");
+      document.getElementById("personelTablo").innerHTML = list.map(p => `
+        <tr><td>${p.PersonelID}</td><td><b>${p.Ad} ${p.Soyad}</b></td><td>${badge(p.GorevAdi)}</td><td>${p.Eposta}</td><td>${p.Telefon || "-"}</td></tr>
+      `).join("");
+    }
+
+    async function personelEkle() {
+      try {
+        const r = await api("/api/personeller", { method: "POST", body: JSON.stringify({
+          gorevID: Number(document.getElementById("pGorev").value),
+          ad: document.getElementById("pAd").value,
+          soyad: document.getElementById("pSoyad").value,
+          eposta: document.getElementById("pEposta").value,
+          telefon: document.getElementById("pTel").value
+        })});
+        bildir(r.mesaj); hepsiniYukle();
+      } catch (e) { bildir(e.message, true); }
+    }
+
+    async function teslimleriYukle() {
+      const list = await api("/api/teslimler");
+      document.getElementById("teslimTablo").innerHTML = list.map(t => `
+        <tr><td>${t.TeslimID}</td><td><b>${t.KanitAdi}</b></td><td>${t.TeslimEden}</td><td>${t.TeslimAlan}</td><td>${fmtTarih(t.TeslimTarihi)}</td><td>${t.TeslimAciklamasi || "-"}</td></tr>
+      `).join("");
+    }
+
+    async function teslimEkle() {
+      try {
+        const r = await api("/api/teslimler", { method: "POST", body: JSON.stringify({
+          kanitID: Number(document.getElementById("tKanit").value),
+          teslimEdenID: Number(document.getElementById("tEden").value),
+          teslimAlanID: Number(document.getElementById("tAlan").value),
+          teslimAciklamasi: document.getElementById("tAciklama").value
+        })});
+        bildir(r.mesaj); hepsiniYukle();
+      } catch (e) { bildir(e.message, true); }
+    }
+
+    async function incelemeleriYukle() {
+      const list = await api("/api/incelemeler");
+      document.getElementById("incelemeTablo").innerHTML = list.map(i => `
+        <tr><td>${i.IncelemeID}</td><td><b>${i.KanitAdi}</b></td><td>${i.PersonelAdSoyad}</td><td>${fmtTarih(i.IncelemeTarihi)}</td><td>${i.IncelemeYontemi}</td><td>${i.IncelemeSonucu}</td></tr>
+      `).join("");
+    }
+
+    async function incelemeEkle() {
+      try {
+        const r = await api("/api/incelemeler", { method: "POST", body: JSON.stringify({
+          kanitID: Number(document.getElementById("iKanit").value),
+          personelID: Number(document.getElementById("iPersonel").value),
+          incelemeYontemi: document.getElementById("iYontem").value,
+          incelemeSonucu: document.getElementById("iSonuc").value,
+          aciklama: document.getElementById("iAciklama").value
+        })});
+        bildir(r.mesaj); hepsiniYukle();
+      } catch (e) { bildir(e.message, true); }
+    }
+
+    async function butunlukYukle() {
+      const list = await api("/api/butunluk");
+      document.getElementById("butunlukTablo").innerHTML = list.map(b => `
+        <tr><td>${b.KontrolID}</td><td><b>${b.KanitAdi}</b></td><td>${b.PersonelAdSoyad}</td><td>${fmtTarih(b.KontrolTarihi)}</td><td>${b.KontrolYontemi}</td><td>${badge(b.KontrolSonucu)}</td><td class="mono">${b.HesaplananSHA256 || "-"}</td></tr>
+      `).join("");
+    }
+
+    async function manuelKontrol() {
+      try {
+        const r = await api("/api/butunluk/manuel", { method: "POST", body: JSON.stringify({
+          kanitID: Number(document.getElementById("bmKanit").value),
+          personelID: Number(document.getElementById("bmPersonel").value),
+          girilenSHA256: document.getElementById("bmHash").value
+        })});
+        bildir(r.mesaj, r.sonuc !== "Eşleşti"); hepsiniYukle();
+      } catch (e) { bildir(e.message, true); }
+    }
+
+    async function otomatikKontrol() {
+      try {
+        const r = await api("/api/butunluk/otomatik", { method: "POST", body: JSON.stringify({
+          kanitID: Number(document.getElementById("boKanit").value),
+          personelID: Number(document.getElementById("boPersonel").value),
+          dosyaYolu: document.getElementById("boYol").value
+        })});
+        bildir(r.mesaj, r.sonuc !== "Eşleşti"); hepsiniYukle();
+      } catch (e) { bildir(e.message, true); }
+    }
+
+    document.getElementById("oTarih").value = new Date().toISOString().slice(0, 16);
+    hepsiniYukle();
+  </script>
+</body>
+</html>
